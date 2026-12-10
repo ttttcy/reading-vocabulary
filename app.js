@@ -300,6 +300,25 @@ for (const [part,title] of Object.entries(parts)) {
   $('parts').append(button);
 }
 const fields=$('meanings');
+const practice=$('practice'), promptBar=practice.querySelector('.prompt');
+const viewport=window.visualViewport;
+function syncKeyboardLayout(event) {
+  if (!round || getComputedStyle(promptBar).position!=='sticky') return;
+  const top=viewport?.offsetTop ?? 0, height=viewport?.height ?? window.innerHeight;
+  practice.style.setProperty('--visible-top',top+'px');
+  practice.style.setProperty('--keyboard-space',Math.max(0,window.innerHeight-height)+'px');
+  const input=document.activeElement;
+  // Let the learner scroll freely. Only bring a field into view on focus or a keyboard resize.
+  if (event.type==='scroll' || round.graded || !input.matches('.meaning:focus') || (viewport && viewport.scale!==1)) return;
+  const box=input.getBoundingClientRect();
+  const above=box.top-promptBar.getBoundingClientRect().bottom-8;
+  const below=box.bottom-(top+height)+12;
+  if (below>0) window.scrollBy(0,below);
+  else if (above<0) window.scrollBy(0,above);
+}
+fields.addEventListener('focusin',syncKeyboardLayout);
+(viewport ?? window).addEventListener('resize',syncKeyboardLayout);
+viewport?.addEventListener('scroll',syncKeyboardLayout);
 fields.addEventListener('compositionstart',()=>{composing=true;});
 fields.addEventListener('compositionend',()=>{composing=false; compositionEnd=performance.now();});
 fields.oninput=({target})=>{

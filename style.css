@@ -12,3 +12,16 @@ form{margin-top:20px}fieldset{padding:0;margin:0;border:0;min-width:0}legend{pad
 #feedback{padding:10px 0 0;line-height:1.6}#result-text{font-size:15px}#reference{font-size:15px}#hint{font-size:13px;margin-top:6px}#hint:empty{display:none}form .action{margin-top:13px;min-width:140px}
 .example{border-bottom:1px solid var(--line);margin-top:14px;padding-bottom:5px}.example h2{margin:0 0 5px}.example p{overflow-wrap:anywhere}#example-en{font:19px/1.48 Georgia,"Times New Roman",serif}summary{cursor:pointer;min-height:44px;line-height:44px;width:max-content;color:#555;font-size:14px}#example-zh{font-size:15px;color:#555}summary:focus-visible{outline:2px solid #222;outline-offset:2px}
 @media(max-width:650px){.prompt{padding:11px 0 0}form{margin-top:14px}form .action{width:100%}.example{margin-top:10px}#parts{gap:5px}.action{min-height:46px}}
+
+@media (max-width:650px), (pointer:coarse) {
+  #practice { padding-bottom:var(--keyboard-space,0px) }
+  #practice .prompt {
+    position:sticky;
+    top:var(--visible-top,0px);
+    z-index:1;
+    background:#fff;
+    border-bottom:1px solid var(--line);
+    padding:6px 0;
+  }
+  #practice #word { font-size:clamp(26px,7vw,34px); margin:0 0 2px }
+}
