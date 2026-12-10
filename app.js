@@ -163,18 +163,23 @@ function renderInputs() {
   const ready=round.answers.every(answer=>answer.part);
   for(const button of $('parts').children) button.setAttribute('aria-pressed',String(round.answers.some(a=>a.part===button.value)));
   $('part-count').textContent='选 '+count+' 个';
-  fields.replaceChildren(...round.answers.slice(0,count).map(({part,text},index)=>{
-    const row=document.createElement('label'), caption=document.createElement('span'), input=document.createElement('input');
+  while(fields.children.length<count) {
+    const index=fields.children.length, row=document.createElement('label'), input=document.createElement('input');
     row.className='meaning-row';
-    caption.textContent=part ? abbreviation(part)+' · 释义' : '释义'+(count>1?' '+(index+1):'');
     input.className='meaning'; input.type='text'; input.lang='zh-CN'; input.autocomplete='off'; input.maxLength=160;
-    input.dataset.slot=index; input.dataset.part=part; input.value=text; input.disabled=!ready;
-    input.placeholder=ready ? '中文释义' : '先选词性';
+    input.dataset.slot=index;
     input.onfocus=()=>{activeSlot=index; editSlot=null;};
     input.onclick=()=>{editSlot=index;};
-    row.append(caption,input);
-    return row;
-  }));
+    row.append(document.createElement('span'),input);
+    fields.append(row);
+  }
+  Array.from(fields.children).forEach((row,index)=>{
+    const [caption,input]=row.children, {part,text}=round.answers[index];
+    caption.textContent=part ? abbreviation(part)+' · 释义' : '释义'+(count>1?' '+(index+1):'');
+    input.dataset.part=part; input.disabled=!ready;
+    if(input.value!==text) input.value=text;
+    input.placeholder=ready ? '中文释义' : '先选词性';
+  });
   updateReturnKeys();
 }
 function updateReturnKeys() {
@@ -196,11 +201,13 @@ function renderWord() {
   for(const button of $('parts').children) {
     button.className=''; button.disabled=false;
   }
+  fields.replaceChildren();
   renderInputs();
   $('hint').textContent=''; $('feedback').hidden=true; $('submit').textContent='提交答案 ↵';
   composing=false; compositionEnd=-Infinity;
   if(round.graded) renderFeedback();
-  $('word').focus({preventScroll:true}); window.scrollTo(0,0);
+  $('word').focus({preventScroll:true});
+  practice.querySelector('.example').scrollIntoView({block:'nearest'});
 }
 function checkAnswers() {
   const marks={};
@@ -243,7 +250,7 @@ function act(fromInput=null) {
   if (!round.graded) {
     const inputs=[...$('meanings').querySelectorAll('input')];
     const next=inputs.indexOf(fromInput)+1;
-    if(next>0 && next<inputs.length && !inputs[next].disabled) {inputs[next].focus(); return;}
+    if(next>0 && next<inputs.length && !inputs[next].disabled) {focusMeaning(inputs[next]); return;}
     const missingPart=round.answers.findIndex(answer=>!answer.part);
     if(missingPart>=0) {
       $('hint').textContent=round.answers.some(a=>a.part) ? '请选择下一个词性。' : '请选择词性。';
@@ -252,7 +259,7 @@ function act(fromInput=null) {
       return;
     }
     const empty=inputs.find(el=>!el.value.trim());
-    if(empty) { $('hint').textContent='请填写'+empty.labels[0].textContent+'。'; empty.focus(); return; }
+    if(empty) { $('hint').textContent='请填写'+empty.labels[0].textContent+'。'; focusMeaning(empty); return; }
     for(const input of inputs) round.answers[input.dataset.slot].text=input.value.trim();
     const result=checkAnswers();
     round.graded=true; round.failed ||= !result.correct;
@@ -284,7 +291,7 @@ function changePart(index,part) {
   $('hint').textContent='';
   renderInputs();
   const target=fields.children[wasReady ? index : 0].querySelector('input');
-  if(!target.disabled) target.focus();
+  if(!target.disabled) focusMeaning(target);
   saveRound();
 }
 for (const [part,title] of Object.entries(parts)) {
@@ -302,6 +309,12 @@ for (const [part,title] of Object.entries(parts)) {
 const fields=$('meanings');
 const practice=$('practice'), promptBar=practice.querySelector('.prompt');
 const viewport=window.visualViewport;
+function focusMeaning(input) {
+  input.focus({preventScroll:getComputedStyle(promptBar).position==='sticky'});
+}
+$('parts').addEventListener('mousedown',event=>{
+  if(document.activeElement.matches('.meaning')) event.preventDefault();
+});
 function syncKeyboardLayout(event) {
   if (!round || getComputedStyle(promptBar).position!=='sticky') return;
   const top=viewport?.offsetTop ?? 0, height=viewport?.height ?? window.innerHeight;
@@ -310,8 +323,10 @@ function syncKeyboardLayout(event) {
   const input=document.activeElement;
   // Let the learner scroll freely. Only bring a field into view on focus or a keyboard resize.
   if (event.type==='scroll' || round.graded || !input.matches('.meaning:focus') || (viewport && viewport.scale!==1)) return;
-  const box=input.getBoundingClientRect();
-  const above=box.top-promptBar.getBoundingClientRect().bottom-8;
+  // Keep all meanings together if they fit, so Return can change rows without scrolling.
+  const rows=fields.getBoundingClientRect(), header=promptBar.offsetHeight;
+  const box=rows.height+header+20<=height ? rows : input.getBoundingClientRect();
+  const above=box.top-(top+header)-8;
   const below=box.bottom-(top+height)+12;
   if (below>0) window.scrollBy(0,below);
   else if (above<0) window.scrollBy(0,above);
