@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#ffffff">
+<title>阅读词汇</title>
+<link rel="stylesheet" href="style.css"><script defer src="words.js"></script><script defer src="app.js"></script>
+</head><body>
+<header><div class="bar"><a class="brand" href="#home" id="brand"><svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 5c4-1 8 0 11 2 3-2 7-3 11-2v16c-4-1-8 0-11 2-3-2-7-3-11-2zM14 7v16"/></svg>阅读词汇</a><span id="count"></span></div></header>
+<main>
+<section id="home" aria-labelledby="resume-title">
+<section class="resume"><div><h1 id="resume-title"></h1><p id="resume-meta"></p></div><button class="action" id="start"></button></section>
+<div class="track" aria-hidden="true"><span id="total-progress"></span></div>
+<div class="directory-head"><div><h2>练习目录</h2><p class="total" id="total"></p></div><label><span class="sr">选择大组</span><select id="chapter"></select></label></div>
+<div id="cards"></div>
+<p class="note" id="save-note">进度保存在此浏览器。</p>
+</section>
+<section id="practice" hidden aria-labelledby="word">
+<div class="practice-nav"><button id="back" type="button">← 目录</button><span id="group-label"></span></div>
+<div class="meter"><span id="position"></span><div id="dots" aria-hidden="true"></div></div>
+<div class="prompt"><p class="theme" id="theme"></p><h1 id="word" lang="en" tabindex="-1"></h1><p id="ipa" lang="en-GB"></p></div>
+<aside class="example" aria-label="例句和译文"><h2>例句</h2><p id="example-en" lang="en"></p><details id="translation"><summary>译文</summary><p id="example-zh"></p></details></aside>
+<form id="answer-form" novalidate>
+<fieldset><legend>词性 <small id="part-count"></small></legend><div id="parts"></div></fieldset>
+<div id="meanings"></div>
+<div id="feedback" hidden role="status"><strong id="result-text"></strong><div id="reference"></div></div>
+<p id="hint" role="status"></p>
+<button class="action" id="submit" type="submit">提交答案 ↵</button>
+</form>
+
+</section></main><noscript>请启用 JavaScript 进行练习。</noscript></body></html>
