@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#ffffff">
 <title>阅读词汇</title>
-<link rel="stylesheet" href="style.css?v=2"><script defer src="words.js"></script><script defer src="app.js?v=2"></script>
+<link rel="stylesheet" href="style.css?v=3"><script defer src="words.js"></script><script defer src="app.js?v=3"></script>
 </head><body>
 <header><div class="bar"><a class="brand" href="#home" id="brand"><svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 5c4-1 8 0 11 2 3-2 7-3 11-2v16c-4-1-8 0-11 2-3-2-7-3-11-2zM14 7v16"/></svg>阅读词汇</a><span id="count"></span></div></header>
 <main>
@@ -15,7 +15,7 @@
 </section>
 <section id="practice" hidden aria-labelledby="word">
 <aside class="example" aria-label="例句和译文"><h2>例句</h2><p id="example-en" lang="en"></p><details id="translation"><summary>译文</summary><p id="example-zh"></p></details></aside>
-<div class="prompt"><p class="theme" id="theme"></p><h1 id="word" lang="en" tabindex="-1"></h1><p id="ipa" lang="en-GB"></p></div>
+<div class="prompt"><p class="theme" id="theme"></p><h1 id="word" lang="en" tabindex="-1" aria-live="polite"></h1><p id="ipa" lang="en-GB"></p></div>
 <form id="answer-form" novalidate>
 <fieldset><legend>词性 <small id="part-count"></small></legend><div id="parts"></div></fieldset>
 <div id="meanings"></div>

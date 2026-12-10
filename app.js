@@ -161,6 +161,11 @@ function entry() { return groups[round.index][round.order[round.pos]]; }
 function renderInputs() {
   const count=Object.keys(entry().pos).length;
   const ready=round.answers.every(answer=>answer.part);
+  // A focused native text field keeps the mobile keyboard open while the next word's parts are chosen.
+  const keyboardField=!ready && matchMedia('(any-pointer:coarse)').matches && fields.contains(document.activeElement)
+    ? fields.querySelector('input') : null;
+  if(keyboardField && keyboardField!==document.activeElement) keyboardField.focus({preventScroll:true});
+  while(fields.children.length>count) fields.lastElementChild.remove();
   for(const button of $('parts').children) button.setAttribute('aria-pressed',String(round.answers.some(a=>a.part===button.value)));
   $('part-count').textContent='选 '+count+' 个';
   while(fields.children.length<count) {
@@ -169,14 +174,15 @@ function renderInputs() {
     input.className='meaning'; input.type='text'; input.lang='zh-CN'; input.autocomplete='off'; input.maxLength=160;
     input.dataset.slot=index;
     input.onfocus=()=>{activeSlot=index; editSlot=null;};
-    input.onclick=()=>{editSlot=index;};
+    input.onclick=()=>{if(input.getAttribute('aria-disabled')==='false') editSlot=index;};
     row.append(document.createElement('span'),input);
     fields.append(row);
   }
   Array.from(fields.children).forEach((row,index)=>{
     const [caption,input]=row.children, {part,text}=round.answers[index];
     caption.textContent=part ? abbreviation(part)+' · 释义' : '释义'+(count>1?' '+(index+1):'');
-    input.dataset.part=part; input.disabled=!ready;
+    input.dataset.part=part; input.disabled=!ready && input!==keyboardField;
+    input.setAttribute('aria-disabled',String(!ready));
     if(input.value!==text) input.value=text;
     input.placeholder=ready ? '中文释义' : '先选词性';
   });
@@ -187,7 +193,6 @@ function updateReturnKeys() {
   inputs.forEach((input,i)=>{input.enterKeyHint=!round.graded && i+1<inputs.length?'next':'go';});
 }
 function renderWord() {
-  document.activeElement?.blur();
   const item=entry();
   round.answers ??= Object.keys(item.pos).map(()=>({part:'',text:''}));
   activeSlot=0; editSlot=null;
@@ -201,13 +206,18 @@ function renderWord() {
   for(const button of $('parts').children) {
     button.className=''; button.disabled=false;
   }
-  fields.replaceChildren();
+  for(const input of fields.querySelectorAll('input.wrong, input[aria-invalid]')) {
+    input.classList.remove('wrong'); input.removeAttribute('aria-invalid');
+  }
   renderInputs();
   $('hint').textContent=''; $('feedback').hidden=true; $('submit').textContent='提交答案 ↵';
   composing=false; compositionEnd=-Infinity;
   if(round.graded) renderFeedback();
-  $('word').focus({preventScroll:true});
-  practice.querySelector('.example').scrollIntoView({block:'nearest'});
+  if(fields.contains(document.activeElement)) syncKeyboardLayout();
+  else {
+    $('word').focus({preventScroll:true});
+    practice.querySelector('.example').scrollIntoView({block:'nearest'});
+  }
 }
 function checkAnswers() {
   const marks={};
@@ -255,7 +265,7 @@ function act(fromInput=null) {
     if(missingPart>=0) {
       $('hint').textContent=round.answers.some(a=>a.part) ? '请选择下一个词性。' : '请选择词性。';
       editSlot=missingPart;
-      $('parts').querySelector('button[aria-pressed=false]').focus();
+      if(!fields.contains(document.activeElement)) $('parts').querySelector('button[aria-pressed=false]').focus();
       return;
     }
     const empty=inputs.find(el=>!el.value.trim());
@@ -291,7 +301,7 @@ function changePart(index,part) {
   $('hint').textContent='';
   renderInputs();
   const target=fields.children[wasReady ? index : 0].querySelector('input');
-  if(!target.disabled) focusMeaning(target);
+  if(target.getAttribute('aria-disabled')==='false') focusMeaning(target);
   saveRound();
 }
 for (const [part,title] of Object.entries(parts)) {
@@ -310,10 +320,12 @@ const fields=$('meanings');
 const practice=$('practice'), promptBar=practice.querySelector('.prompt');
 const viewport=window.visualViewport;
 function focusMeaning(input) {
+  const alreadyFocused=document.activeElement===input;
   input.focus({preventScroll:getComputedStyle(promptBar).position==='sticky'});
+  if(alreadyFocused) syncKeyboardLayout();
 }
-$('parts').addEventListener('mousedown',event=>{
-  if(document.activeElement.matches('.meaning')) event.preventDefault();
+$('answer-form').addEventListener('pointerdown',event=>{
+  if(event.button===0 && event.target.closest('button') && fields.contains(document.activeElement)) event.preventDefault();
 });
 function syncKeyboardLayout(event) {
   if (!round || getComputedStyle(promptBar).position!=='sticky') return;
@@ -322,10 +334,11 @@ function syncKeyboardLayout(event) {
   practice.style.setProperty('--keyboard-space',Math.max(0,window.innerHeight-height)+'px');
   const input=document.activeElement;
   // Let the learner scroll freely. Only bring a field into view on focus or a keyboard resize.
-  if (event.type==='scroll' || round.graded || !input.matches('.meaning:focus') || (viewport && viewport.scale!==1)) return;
+  if (event?.type==='scroll' || round.graded || !input.matches('.meaning:focus') || (viewport && viewport.scale!==1)) return;
   // Keep all meanings together if they fit, so Return can change rows without scrolling.
-  const rows=fields.getBoundingClientRect(), header=promptBar.offsetHeight;
-  const box=rows.height+header+20<=height ? rows : input.getBoundingClientRect();
+  const selecting=input.getAttribute('aria-disabled')==='true';
+  const rows=(selecting ? $('parts') : fields).getBoundingClientRect(), header=promptBar.offsetHeight;
+  const box=selecting || rows.height+header+20<=height ? rows : input.getBoundingClientRect();
   const above=box.top-(top+header)-8;
   const below=box.bottom-(top+height)+12;
   if (below>0) window.scrollBy(0,below);
@@ -339,10 +352,11 @@ fields.addEventListener('compositionend',()=>{composing=false; compositionEnd=pe
 fields.oninput=({target})=>{
   if(!round || target.tagName!=='INPUT') return;
   const answer=round.answers[target.dataset.slot];
-  if(round.graded) target.value=answer.text;
+  if(round.graded || target.getAttribute('aria-disabled')==='true') target.value=answer.text;
   else { answer.text=target.value; saveRound(); }
 };
 fields.onbeforeinput=e=>{
+  if(e.target.getAttribute('aria-disabled')==='true') {e.preventDefault(); return;}
   if(e.isComposing || composing) return;
   if (e.inputType==='insertLineBreak' || e.inputType==='insertParagraph') {e.preventDefault(); act(e.target);}
   else if (round?.graded) e.preventDefault();

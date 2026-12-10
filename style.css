@@ -28,3 +28,4 @@ form{margin-top:20px}fieldset{padding:0;margin:0;border:0;min-width:0}legend{pad
 
 .practice-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 12px;border-top:1px solid var(--line);margin-top:16px}
 .practice-footer .meter{margin:0}.practice-footer #dots i{width:8px}
+.meaning[aria-disabled=true]:focus{caret-color:transparent;outline:0}
